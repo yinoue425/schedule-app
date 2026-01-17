@@ -51,3 +51,8 @@ export async function updateTodo(
 export async function deleteTodo(id: number): Promise<void> {
   return invoke("delete_todo", { id });
 }
+
+// Delete all schedules and todos for a specific date
+export async function deleteByDate(date: string): Promise<void> {
+  return invoke("delete_by_date", { date });
+}

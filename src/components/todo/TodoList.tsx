@@ -1,16 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { format, subDays, parse } from "date-fns";
 import { TodoItem } from "./TodoItem";
 import { useTodoStore } from "../../stores/todoStore";
 import { useDateStore } from "../../stores/dateStore";
 
 export function TodoList() {
-  const { todos, fetchTodos, addTodo, loading } = useTodoStore();
+  const { todos, fetchTodosWithCarryOver, addTodo, loading } = useTodoStore();
   const { dateString } = useDateStore();
   const [newTodoContent, setNewTodoContent] = useState("");
+  const previousDateRef = useRef<string | null>(null);
 
   useEffect(() => {
-    fetchTodos(dateString);
-  }, [dateString, fetchTodos]);
+    // Calculate previous day
+    const currentDate = parse(dateString, "yyyy-MM-dd", new Date());
+    const previousDate = subDays(currentDate, 1);
+    const previousDateString = format(previousDate, "yyyy-MM-dd");
+
+    fetchTodosWithCarryOver(dateString, previousDateString);
+    previousDateRef.current = dateString;
+  }, [dateString, fetchTodosWithCarryOver]);
 
   const handleAddTodo = () => {
     if (newTodoContent.trim()) {

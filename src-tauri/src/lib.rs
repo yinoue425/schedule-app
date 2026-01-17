@@ -196,6 +196,18 @@ fn delete_todo(db: State<'_, DbState>, id: i64) -> Result<(), String> {
     Ok(())
 }
 
+// Delete all data for a specific date
+#[tauri::command]
+fn delete_by_date(db: State<'_, DbState>, date: String) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM schedules WHERE date = ?", params![date])
+        .map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM todos WHERE date = ?", params![date])
+        .map_err(|e| e.to_string())?;
+
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -225,6 +237,7 @@ pub fn run() {
             create_todo,
             update_todo,
             delete_todo,
+            delete_by_date,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

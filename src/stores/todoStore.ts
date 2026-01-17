@@ -11,6 +11,7 @@ interface TodoStore {
   todos: Todo[];
   loading: boolean;
   fetchTodos: (date: string) => Promise<void>;
+  fetchTodosWithCarryOver: (date: string, previousDate: string) => Promise<void>;
   addTodo: (date: string, content: string) => Promise<void>;
   editTodo: (id: number, content: string, isCompleted: number) => Promise<void>;
   toggleTodo: (id: number) => Promise<void>;
@@ -27,6 +28,32 @@ export const useTodoStore = create<TodoStore>((set, get) => ({
       set({ todos, loading: false });
     } catch (error) {
       console.error("Failed to fetch todos:", error);
+      set({ loading: false });
+    }
+  },
+  fetchTodosWithCarryOver: async (date: string, previousDate: string) => {
+    set({ loading: true });
+    try {
+      // Get todos for the new date
+      let todos = await getTodosByDate(date);
+
+      // If no todos exist for this date, copy incomplete todos from previous day
+      if (todos.length === 0) {
+        const previousTodos = await getTodosByDate(previousDate);
+        const incompleteTodos = previousTodos.filter((t) => t.is_completed === 0);
+
+        // Create copies for the new date
+        for (const todo of incompleteTodos) {
+          await createTodo(date, todo.content);
+        }
+
+        // Fetch again to get the newly created todos
+        todos = await getTodosByDate(date);
+      }
+
+      set({ todos, loading: false });
+    } catch (error) {
+      console.error("Failed to fetch todos with carry over:", error);
       set({ loading: false });
     }
   },
