@@ -57,7 +57,7 @@ function App() {
   return (
     <div className="flex flex-col h-screen bg-gray-50">
       <Header onDeleteRequest={handleDeleteRequest} />
-      <main className="flex flex-1 gap-6 p-6 overflow-hidden">
+      <main className="flex flex-1 gap-8 p-8 overflow-hidden">
         <div className="w-1/2 h-full">
           <ScheduleView />
         </div>

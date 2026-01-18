@@ -26,7 +26,7 @@ export function ScheduleView() {
           </div>
         </div>
       </div>
-      <div className="flex-1 overflow-auto p-3">
+      <div className="flex-1 overflow-auto p-4">
         {loading ? (
           <div className="flex items-center justify-center h-full">
             <div className="flex items-center gap-3 text-gray-400">

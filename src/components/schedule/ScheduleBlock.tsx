@@ -162,7 +162,7 @@ export function ScheduleBlock({ schedule, gridRef, columnIndex, totalColumns }: 
 
   return (
     <div
-      className={`absolute text-white rounded-xl px-3 py-2 overflow-hidden group cursor-move shadow-md ${
+      className={`absolute text-white rounded-xl px-4 py-3 overflow-hidden group cursor-move shadow-md ${
         dragType ? "opacity-80 scale-[1.02]" : ""
       } ${colorClass} transition-all duration-200 hover:shadow-lg hover:scale-[1.01]`}
       style={{
@@ -188,7 +188,7 @@ export function ScheduleBlock({ schedule, gridRef, columnIndex, totalColumns }: 
 
       <button
         onClick={handleDelete}
-        className="absolute top-2 right-2 w-6 h-6 bg-black/20 hover:bg-red-500 text-white/80 hover:text-white rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-200 text-xs flex items-center justify-center z-10"
+        className="absolute top-2.5 right-2.5 w-6 h-6 bg-black/20 hover:bg-red-500 text-white/80 hover:text-white rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-200 text-xs flex items-center justify-center z-10"
       >
         <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -210,7 +210,7 @@ export function ScheduleBlock({ schedule, gridRef, columnIndex, totalColumns }: 
       ) : (
         <>
           <div
-            className="text-sm font-semibold truncate pr-8 cursor-text hover:text-white/80 transition-colors"
+            className="text-sm font-semibold truncate pr-10 cursor-text hover:text-white/80 transition-colors"
             onClick={handleTitleClick}
             onMouseDown={(e) => e.stopPropagation()}
           >

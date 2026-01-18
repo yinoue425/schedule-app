@@ -209,7 +209,7 @@ export function TimeGrid() {
             className="absolute left-0 right-0 border-t border-gray-200"
             style={{ top: `${(hour - START_HOUR) * HOUR_HEIGHT}px` }}
           >
-            <span className="absolute left-2 top-1 text-xs text-gray-400 font-medium">
+            <span className="absolute left-3 top-1.5 text-xs text-gray-400 font-medium">
               {hour.toString().padStart(2, "0")}:00
             </span>
           </div>
@@ -237,10 +237,10 @@ export function TimeGrid() {
 
       {/* Modal for title input */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl p-6 w-96 shadow-2xl border border-gray-200">
-            <h3 className="text-xl font-bold text-gray-800 mb-2">New Event</h3>
-            <p className="text-sm text-gray-500 mb-5 flex items-center gap-2">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl p-8 w-full max-w-md shadow-2xl border border-gray-200">
+            <h3 className="text-xl font-bold text-gray-800 mb-3">New Event</h3>
+            <p className="text-sm text-gray-500 mb-6 flex items-center gap-2">
               <svg className="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
@@ -252,19 +252,19 @@ export function TimeGrid() {
               onChange={(e) => setNewTitle(e.target.value)}
               onKeyDown={handleModalKeyDown}
               placeholder="Enter event title..."
-              className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-5"
+              className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-6"
               autoFocus
             />
-            <div className="flex justify-end gap-3">
+            <div className="flex justify-end gap-4">
               <button
                 onClick={() => setShowModal(false)}
-                className="px-5 py-2.5 text-sm font-medium text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-all duration-200"
+                className="px-6 py-3 text-sm font-medium text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-all duration-200"
               >
                 Cancel
               </button>
               <button
                 onClick={handleCreateSchedule}
-                className="px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 rounded-xl transition-all duration-200 shadow-lg shadow-emerald-500/30"
+                className="px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 rounded-xl transition-all duration-200 shadow-lg shadow-emerald-500/30"
               >
                 Create
               </button>
