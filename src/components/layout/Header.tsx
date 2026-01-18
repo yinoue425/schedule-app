@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { format, isToday } from "date-fns";
 import { ja } from "date-fns/locale";
 import { useDateStore } from "../../stores/dateStore";
 import { DatePicker } from "../common/DatePicker";
@@ -38,12 +38,14 @@ export function Header({ onDeleteRequest }: HeaderProps) {
           </svg>
         </button>
 
-        <button
-          onClick={goToToday}
-          className="px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-xl hover:from-emerald-600 hover:to-emerald-700 transition-all duration-200 shadow-lg shadow-emerald-500/30"
-        >
-          Today
-        </button>
+{!isToday(selectedDate) && (
+          <button
+            onClick={goToToday}
+            className="px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-xl hover:from-emerald-600 hover:to-emerald-700 transition-all duration-200 shadow-lg shadow-emerald-500/30"
+          >
+            Today
+          </button>
+        )}
 
         <DatePicker selectedDate={selectedDate} onDateSelect={handleDateSelect} />
 
