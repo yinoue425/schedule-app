@@ -25,12 +25,21 @@ test.describe("Date Navigation", () => {
     await expect(nextButton).toBeVisible();
   });
 
-  test("should have today button", async ({ page }) => {
-    // Find the today button
-    const todayButton = page.locator('button:has-text("Today")').or(
-      page.locator('button:has-text("今日")')
-    );
+  test("should have today button when not on current date", async ({ page }) => {
+    // Today button is hidden when current date is selected
+    // First, navigate to next day
+    const nextButton = page.locator('button:has(svg path[d*="9 5l7 7"])');
+    await nextButton.click();
 
+    // Handle modal if it appears
+    const modal = page.locator('[class*="fixed"][class*="inset-0"][class*="bg-black"]');
+    if (await modal.isVisible({ timeout: 1000 })) {
+      const okButton = modal.locator('button:has-text("OK")');
+      await okButton.click();
+    }
+
+    // Now Today button should be visible
+    const todayButton = page.locator('button:has-text("Today")');
     await expect(todayButton).toBeVisible();
   });
 
