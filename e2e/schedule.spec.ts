@@ -19,8 +19,8 @@ test.describe("Schedule Management", () => {
   });
 
   test("should create schedule by dragging on time grid", async ({ page }) => {
-    // Find the time grid area
-    const timeGrid = page.locator('[class*="relative"][class*="flex-1"]').first();
+    // Find the time grid area (TimeGrid component has relative and select-none classes)
+    const timeGrid = page.locator('[class*="relative"][class*="select-none"]').first();
 
     // Get the bounding box of the time grid
     const boundingBox = await timeGrid.boundingBox();

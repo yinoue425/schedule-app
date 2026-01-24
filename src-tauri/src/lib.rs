@@ -1,10 +1,14 @@
 mod commands;
-mod db;
 mod models;
+mod repository;
 
-use db::{init_db, DbState};
-use rusqlite::Connection;
-use std::sync::Mutex;
+use repository::RepositoryState;
+
+#[cfg(feature = "mock-db")]
+use repository::MockRepository;
+
+#[cfg(not(feature = "mock-db"))]
+use {repository::SqliteRepository, rusqlite::Connection};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -13,19 +17,31 @@ pub fn run() {
         .setup(|app| {
             use tauri::Manager;
 
-            // Get app data directory for database
-            let app_data_dir = app
-                .path()
-                .app_data_dir()
-                .unwrap_or_else(|_| std::path::PathBuf::from("."));
-            std::fs::create_dir_all(&app_data_dir).ok();
+            // Choose repository based on feature flag
+            #[cfg(feature = "mock-db")]
+            let repo: Box<dyn repository::Repository> = {
+                println!("🧪 Running with MockRepository (E2E mode)");
+                Box::new(MockRepository::new())
+            };
 
-            let db_path = app_data_dir.join("schedule.db");
-            let conn = Connection::open(&db_path).expect("Failed to open database");
+            #[cfg(not(feature = "mock-db"))]
+            let repo: Box<dyn repository::Repository> = {
+                // Get app data directory for database
+                let app_data_dir = app
+                    .path()
+                    .app_data_dir()
+                    .unwrap_or_else(|_| std::path::PathBuf::from("."));
+                std::fs::create_dir_all(&app_data_dir).ok();
 
-            init_db(&conn).expect("Failed to initialize database");
+                let db_path = app_data_dir.join("schedule.db");
+                let conn = Connection::open(&db_path).expect("Failed to open database");
 
-            app.manage(DbState(Mutex::new(conn)));
+                SqliteRepository::init_tables(&conn).expect("Failed to initialize database");
+
+                Box::new(SqliteRepository::new(conn))
+            };
+
+            app.manage(RepositoryState(repo));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

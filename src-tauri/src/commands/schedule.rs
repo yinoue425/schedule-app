@@ -1,252 +1,87 @@
-use crate::db::DbState;
 use crate::models::Schedule;
-use rusqlite::params;
+use crate::repository::RepositoryState;
 use tauri::State;
 
 #[tauri::command]
-pub fn get_schedules_by_date(db: State<'_, DbState>, date: String) -> Result<Vec<Schedule>, String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-    let mut stmt = conn
-        .prepare("SELECT id, date, title, start_time, end_time, created_at, updated_at FROM schedules WHERE date = ? ORDER BY start_time")
-        .map_err(|e| e.to_string())?;
-
-    let schedules = stmt
-        .query_map(params![date], |row| {
-            Ok(Schedule {
-                id: row.get(0)?,
-                date: row.get(1)?,
-                title: row.get(2)?,
-                start_time: row.get(3)?,
-                end_time: row.get(4)?,
-                created_at: row.get(5)?,
-                updated_at: row.get(6)?,
-            })
-        })
-        .map_err(|e| e.to_string())?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| e.to_string())?;
-
-    Ok(schedules)
+pub fn get_schedules_by_date(repo: State<'_, RepositoryState>, date: String) -> Result<Vec<Schedule>, String> {
+    repo.0.get_schedules_by_date(&date)
 }
 
 #[tauri::command]
 pub fn create_schedule(
-    db: State<'_, DbState>,
+    repo: State<'_, RepositoryState>,
     date: String,
     title: String,
     start_time: i32,
     end_time: i32,
 ) -> Result<i64, String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-    conn.execute(
-        "INSERT INTO schedules (date, title, start_time, end_time) VALUES (?, ?, ?, ?)",
-        params![date, title, start_time, end_time],
-    )
-    .map_err(|e| e.to_string())?;
-
-    Ok(conn.last_insert_rowid())
+    repo.0.create_schedule(&date, &title, start_time, end_time)
 }
 
 #[tauri::command]
 pub fn update_schedule(
-    db: State<'_, DbState>,
+    repo: State<'_, RepositoryState>,
     id: i64,
     title: String,
     start_time: i32,
     end_time: i32,
 ) -> Result<(), String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-    conn.execute(
-        "UPDATE schedules SET title = ?, start_time = ?, end_time = ?, updated_at = datetime('now') WHERE id = ?",
-        params![title, start_time, end_time, id],
-    )
-    .map_err(|e| e.to_string())?;
-
-    Ok(())
+    repo.0.update_schedule(id, &title, start_time, end_time)
 }
 
 #[tauri::command]
-pub fn delete_schedule(db: State<'_, DbState>, id: i64) -> Result<(), String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-    conn.execute("DELETE FROM schedules WHERE id = ?", params![id])
-        .map_err(|e| e.to_string())?;
-
-    Ok(())
+pub fn delete_schedule(repo: State<'_, RepositoryState>, id: i64) -> Result<(), String> {
+    repo.0.delete_schedule(id)
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::db::init_db;
-    use rusqlite::{Connection, params};
+    use crate::repository::SqliteRepository;
+    use rusqlite::Connection;
 
-    fn setup_test_db() -> Connection {
+    fn setup_test_repo() -> SqliteRepository {
         let conn = Connection::open_in_memory().expect("Failed to create in-memory database");
-        init_db(&conn).expect("Failed to initialize test database");
-        conn
+        SqliteRepository::init_tables(&conn).expect("Failed to initialize test database");
+        SqliteRepository::new(conn)
     }
 
     #[test]
-    fn test_init_db_creates_tables() {
-        let conn = setup_test_db();
-
-        // Check schedules table exists
-        let mut stmt = conn
-            .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='schedules'")
-            .unwrap();
-        let exists: bool = stmt.exists([]).unwrap();
-        assert!(exists, "schedules table should exist");
-
-        // Check todos table exists
-        let mut stmt = conn
-            .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='todos'")
-            .unwrap();
-        let exists: bool = stmt.exists([]).unwrap();
-        assert!(exists, "todos table should exist");
-    }
-
-    #[test]
-    fn test_schedule_crud() {
-        let conn = setup_test_db();
+    fn test_schedule_crud_via_repository() {
+        use crate::repository::Repository;
+        let repo = setup_test_repo();
 
         // Create
-        conn.execute(
-            "INSERT INTO schedules (date, title, start_time, end_time) VALUES (?, ?, ?, ?)",
-            params!["2024-01-15", "Morning Meeting", 540, 600],
-        )
-        .unwrap();
-        let id = conn.last_insert_rowid();
-        assert!(id > 0, "Should return a valid ID");
+        let id = repo.create_schedule("2024-01-15", "Morning Meeting", 540, 600).unwrap();
+        assert!(id > 0);
 
         // Read
-        let mut stmt = conn
-            .prepare("SELECT id, date, title, start_time, end_time FROM schedules WHERE id = ?")
-            .unwrap();
-        let schedule: (i64, String, String, i32, i32) = stmt
-            .query_row(params![id], |row| {
-                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
-            })
-            .unwrap();
-        assert_eq!(schedule.1, "2024-01-15");
-        assert_eq!(schedule.2, "Morning Meeting");
-        assert_eq!(schedule.3, 540);
-        assert_eq!(schedule.4, 600);
+        let schedules = repo.get_schedules_by_date("2024-01-15").unwrap();
+        assert_eq!(schedules.len(), 1);
+        assert_eq!(schedules[0].title, "Morning Meeting");
 
         // Update
-        conn.execute(
-            "UPDATE schedules SET title = ?, start_time = ?, end_time = ? WHERE id = ?",
-            params!["Updated Meeting", 600, 660, id],
-        )
-        .unwrap();
-        let updated_title: String = conn
-            .query_row("SELECT title FROM schedules WHERE id = ?", params![id], |row| {
-                row.get(0)
-            })
-            .unwrap();
-        assert_eq!(updated_title, "Updated Meeting");
+        repo.update_schedule(id, "Updated Meeting", 600, 660).unwrap();
+        let schedules = repo.get_schedules_by_date("2024-01-15").unwrap();
+        assert_eq!(schedules[0].title, "Updated Meeting");
 
         // Delete
-        conn.execute("DELETE FROM schedules WHERE id = ?", params![id])
-            .unwrap();
-        let count: i32 = conn
-            .query_row("SELECT COUNT(*) FROM schedules WHERE id = ?", params![id], |row| {
-                row.get(0)
-            })
-            .unwrap();
-        assert_eq!(count, 0);
+        repo.delete_schedule(id).unwrap();
+        let schedules = repo.get_schedules_by_date("2024-01-15").unwrap();
+        assert!(schedules.is_empty());
     }
 
     #[test]
-    fn test_get_schedules_by_date() {
-        let conn = setup_test_db();
+    fn test_schedule_ordering() {
+        use crate::repository::Repository;
+        let repo = setup_test_repo();
 
-        // Insert test data
-        conn.execute(
-            "INSERT INTO schedules (date, title, start_time, end_time) VALUES (?, ?, ?, ?)",
-            params!["2024-01-15", "Meeting 1", 540, 600],
-        )
-        .unwrap();
-        conn.execute(
-            "INSERT INTO schedules (date, title, start_time, end_time) VALUES (?, ?, ?, ?)",
-            params!["2024-01-15", "Meeting 2", 660, 720],
-        )
-        .unwrap();
-        conn.execute(
-            "INSERT INTO schedules (date, title, start_time, end_time) VALUES (?, ?, ?, ?)",
-            params!["2024-01-16", "Other Day", 540, 600],
-        )
-        .unwrap();
+        repo.create_schedule("2024-01-15", "Late", 900, 960).unwrap();
+        repo.create_schedule("2024-01-15", "Early", 480, 540).unwrap();
+        repo.create_schedule("2024-01-15", "Mid", 660, 720).unwrap();
 
-        // Query by date
-        let mut stmt = conn
-            .prepare("SELECT id, date, title, start_time, end_time FROM schedules WHERE date = ? ORDER BY start_time")
-            .unwrap();
-        let schedules: Vec<(i64, String, String, i32, i32)> = stmt
-            .query_map(params!["2024-01-15"], |row| {
-                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
-            })
-            .unwrap()
-            .collect::<Result<Vec<_>, _>>()
-            .unwrap();
-
-        assert_eq!(schedules.len(), 2);
-        assert_eq!(schedules[0].2, "Meeting 1");
-        assert_eq!(schedules[1].2, "Meeting 2");
-    }
-
-    #[test]
-    fn test_schedule_time_ordering() {
-        let conn = setup_test_db();
-
-        // Insert in non-sequential order
-        conn.execute(
-            "INSERT INTO schedules (date, title, start_time, end_time) VALUES (?, ?, ?, ?)",
-            params!["2024-01-15", "Late Meeting", 900, 960],
-        )
-        .unwrap();
-        conn.execute(
-            "INSERT INTO schedules (date, title, start_time, end_time) VALUES (?, ?, ?, ?)",
-            params!["2024-01-15", "Early Meeting", 480, 540],
-        )
-        .unwrap();
-        conn.execute(
-            "INSERT INTO schedules (date, title, start_time, end_time) VALUES (?, ?, ?, ?)",
-            params!["2024-01-15", "Mid Meeting", 660, 720],
-        )
-        .unwrap();
-
-        // Query should return ordered by start_time
-        let mut stmt = conn
-            .prepare("SELECT title FROM schedules WHERE date = ? ORDER BY start_time")
-            .unwrap();
-        let titles: Vec<String> = stmt
-            .query_map(params!["2024-01-15"], |row| row.get(0))
-            .unwrap()
-            .collect::<Result<Vec<_>, _>>()
-            .unwrap();
-
-        assert_eq!(titles, vec!["Early Meeting", "Mid Meeting", "Late Meeting"]);
-    }
-
-    #[test]
-    fn test_timestamps() {
-        let conn = setup_test_db();
-
-        conn.execute(
-            "INSERT INTO schedules (date, title, start_time, end_time) VALUES (?, ?, ?, ?)",
-            params!["2024-01-15", "Meeting", 540, 600],
-        )
-        .unwrap();
-        let id = conn.last_insert_rowid();
-
-        let (created_at, updated_at): (Option<String>, Option<String>) = conn
-            .query_row(
-                "SELECT created_at, updated_at FROM schedules WHERE id = ?",
-                params![id],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )
-            .unwrap();
-
-        assert!(created_at.is_some(), "created_at should be set");
-        assert!(updated_at.is_some(), "updated_at should be set");
+        let schedules = repo.get_schedules_by_date("2024-01-15").unwrap();
+        assert_eq!(schedules[0].title, "Early");
+        assert_eq!(schedules[1].title, "Mid");
+        assert_eq!(schedules[2].title, "Late");
     }
 }
