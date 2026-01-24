@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:e2e": "tauri dev --features mock-db",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",

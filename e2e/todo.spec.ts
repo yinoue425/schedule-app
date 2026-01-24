@@ -88,16 +88,25 @@ test.describe("Todo Management", () => {
     // Wait for the todo to appear
     await expect(page.locator('text="Edit Test Todo"')).toBeVisible();
 
-    // Find the todo item we just created
+    // Press Escape to ensure we exit any editing mode and blur focus
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(200);
+
+    // Click on Tasks header to blur any focused input
+    await page.locator('h2:has-text("Tasks")').click();
+    await page.waitForTimeout(200);
+
+    // Find the todo item we just created - look for the span with cursor-pointer
     const todoItem = page.locator('[class*="flex"][class*="items-center"][class*="gap-4"]').filter({
       hasText: "Edit Test Todo",
     }).first();
 
-    // Find the content span (not the checkbox button)
-    const content = todoItem.locator("span[class*='cursor-pointer']").first();
+    // Wait for span to be visible (editing mode should be off now)
+    const content = todoItem.locator("span").filter({ hasText: "Edit Test Todo" }).first();
+    await expect(content).toBeVisible({ timeout: 3000 });
     await content.click();
 
-    // Should show an input
+    // Should show an input for editing
     const input = todoItem.locator("input[type='text']");
     await expect(input).toBeVisible();
   });
@@ -114,17 +123,27 @@ test.describe("Todo Management", () => {
     // Wait for the todo to appear
     await expect(page.locator('text="Delete Test Todo"')).toBeVisible();
 
+    // Press Escape to ensure we exit any editing mode and blur focus
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(200);
+
+    // Click on Tasks header to blur any focused input
+    await page.locator('h2:has-text("Tasks")').click();
+    await page.waitForTimeout(200);
+
     // Find the todo item we just created
     const todoItem = page.locator('[class*="flex"][class*="items-center"][class*="gap-4"]').filter({
       hasText: "Delete Test Todo",
     }).first();
 
-    // Find the content span
-    const content = todoItem.locator("span[class*='cursor-pointer']").first();
+    // Wait for span to be visible (editing mode should be off now)
+    const content = todoItem.locator("span").filter({ hasText: "Delete Test Todo" }).first();
+    await expect(content).toBeVisible({ timeout: 3000 });
     await content.click();
 
     // Clear the input and press Enter
     const input = todoItem.locator("input[type='text']");
+    await expect(input).toBeVisible();
     await input.fill("");
     await input.press("Enter");
 
