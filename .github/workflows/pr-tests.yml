@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - '**'
+  workflow_dispatch:
 
 # Cancel in-progress runs for the same PR
 concurrency:
@@ -16,13 +17,14 @@ jobs:
     name: Detect Changes
     runs-on: ubuntu-24.04
     outputs:
-      frontend: ${{ steps.filter.outputs.frontend }}
-      rust: ${{ steps.filter.outputs.rust }}
-      e2e: ${{ steps.filter.outputs.e2e }}
+      frontend: ${{ steps.filter.outputs.frontend || github.event_name == 'workflow_dispatch' }}
+      rust: ${{ steps.filter.outputs.rust || github.event_name == 'workflow_dispatch' }}
+      e2e: ${{ steps.filter.outputs.e2e || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
         id: filter
+        if: github.event_name == 'pull_request'
         with:
           filters: |
             frontend:
